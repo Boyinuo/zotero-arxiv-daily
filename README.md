@@ -240,7 +240,7 @@ reranker:
     base_url: null # Base URL for the rerank API. Example: https://dashscope.aliyuncs.com/compatible-api/v1
     model: null # Rerank model name. Example: qwen3-rerank
     instruct: null # Optional rerank instruction. Example: "Retrieve semantically similar text."
-    query_max_tokens: null # Max tokens for the interest query built from Zotero corpus. Default 30000. Adjust based on your library size.
+    query_max_tokens: null # Requested query token cap (default 30000); DashScope qwen3-rerank automatically reduces it to fit its per-item and total request limits.
   hybrid: {} # Uses both api_embedding and api_rerank, then averages their raw scores.
 
 executor:
@@ -293,6 +293,14 @@ RSS feeds can return an entire current issue or ahead-of-print list.
 | `api_embedding` | `reranker.api_embedding` | Calls an OpenAI-compatible embeddings endpoint and ranks by cosine similarity. |
 | `api_rerank` | `reranker.api_rerank` | Calls a compatible `/reranks` cross-encoder endpoint, such as Qwen3-Rerank. |
 | `hybrid` | Both API blocks above | Averages the raw API embedding and API rerank scores. |
+
+For DashScope `qwen3-rerank`, the requested `query_max_tokens` is an upper
+bound, not the deployed request size. The reranker budgets the query and
+documents together, favors priority-ordered titles when space is tight,
+and retries a length rejection once with a more conservative byte budget.
+It keeps all candidates (up to 500) in one request because relevance scores
+are request-relative; larger candidate sets are reported rather than silently
+dropping candidates. The original paper text and hybrid averaging are unchanged.
 
 The `llm` settings are separate from the reranker settings. They control title
 translation, TL;DR generation, and affiliation extraction after the top
